@@ -3,7 +3,7 @@
 \usepackage[romanian]{babel}
 \usepackage{geometry}
 \usepackage{listings}
-\usepackage{color}
+\usepackage{xcolor} % Am schimbat 'color' in 'xcolor' pentru culori mai bune
 \usepackage{hyperref}
 \usepackage{graphicx}
 \usepackage{float}
@@ -14,6 +14,29 @@
  total={170mm,257mm},
  left=20mm,
  top=20mm,
+}
+
+% --- CONFIGURARE CULORI ---
+\definecolor{ideBlue}{rgb}{0, 0, 0.6}
+\definecolor{ideGreen}{rgb}{0, 0.5, 0}
+\definecolor{idePurple}{rgb}{0.5, 0, 0.5}
+\definecolor{ideTeal}{rgb}{0, 0.4, 0.4}
+\definecolor{ideGray}{rgb}{0.5, 0.5, 0.5}
+
+\lstset{
+    language=Java,
+    basicstyle=\small\ttfamily,
+    keywordstyle=\color{ideBlue}\bfseries,
+    stringstyle=\color{idePurple},
+    commentstyle=\color{ideGreen},
+    morecomment=[s][\color{ideGray}]{/**}{*/},
+    emph={String, List, Map, ArrayList, HashMap, System, LocalDateTime, LocalDate, Collectors, Comparator, Optional, Object, Activity, User, ActivityStatus, CategoryType, ActivityRepository, ActivityService},
+    emphstyle=\color{ideTeal}\bfseries,
+    showspaces=false,
+    showstringspaces=false,
+    tabsize=4,
+    breaklines=true,
+    breakatwhitespace=true
 }
 
 \title{\textbf{Raport Proiect: Activity Manager}}
@@ -35,7 +58,7 @@ Aplicația \textbf{Activity Manager} este o soluție software destinată gestion
 \begin{itemize}
     \item \textbf{Gestiunea Activităților (CRUD)}: Utilizatorii pot crea, citi, actualiza și șterge activități. Fiecare activitate conține titlu, descriere, dată de start, dată scadentă, prioritate și categorie.
     \item \textbf{Categorii Personale}: Pe lângă categoriile standard (Curs, Laborator, Examen), utilizatorii pot defini categorii personalizate.
-    \item \textbf{Statusuri Multiple}: Activitățile trec prin diverse stări: \textit{În Desfășurare, Suspendată, Finalizată}.
+    \item \textbf{Multiple Statuses}: Activitățile trec prin diverse stări: \textit{În Desfășurare, Suspendată, Finalizată}.
     \item \textbf{Indicatori de Progres}: Posibilitatea de a împărți o activitate în sub-sarcini (milestones) bifabile pentru a urmări progresul procentual.
 \end{itemize}
 
@@ -45,7 +68,8 @@ Pe lângă cerințele fundamentale, proiectul include funcționalități avansat
 \begin{itemize}
     \item \textbf{Dashboard Inteligent}: O pagină principală care agregă "Agenda Zilei" (activități urgente sau planificate azi), activități viitoare și istoric.
     \item \textbf{Statistici de Productivitate}: Calcularea unui "Scor de Productivitate" bazat pe o formulă ponderată ($80\%$ rată completare + $20\%$ punctualitate).
-    \item \textbf{Monitorizare Performanță}: Afișarea timpului de execuție pentru operațiunile de filtrare în interfață (cerință bonus).
+    \item \textbf{Monitorizare Performanță}: Afișarea timpului de execuție pentru operațiunile de filtrare în interfață (cerință bonus). Implementat cu \texttt{System.nanoTime()} pentru măsurare precisă și afișat în milisecunde în UI.
+    \item \textbf{Procesare Avansată Java}: Utilizare extensivă a Java Streams pentru operatii de procesare: filtrare (\texttt{filter()}), sortare (\texttt{sorted()}), comparare (\texttt{Comparator.comparing()}), numărare (\texttt{count()}), medie (\texttt{average()}), grupare (\texttt{Collectors.groupingBy()}), determinare min/max prin sortare.
     \item \textbf{REST API}: Expunerea datelor prin endpoint-uri JSON (`/api/activities`) pentru integrare cu alte sisteme sau testare cu Postman.
     \item \textbf{Validare Avansată}: Reguli stricte de validare (ex: data de start trebuie să fie înaintea datei scadente) implementate atât în backend cât și în frontend.
 \end{itemize}
@@ -54,12 +78,12 @@ Pe lângă cerințele fundamentale, proiectul include funcționalități avansat
 
 Proiectul este construit pe arhitectura \textbf{MVC (Model-View-Controller)} folosind framework-ul \textbf{Spring Boot}.
 
-\subsection{Model (Entități)}
+\subsection{Model (Entities)}
 \begin{description}
-    \item[\texttt{Activity}] Clasa centrală. Conține atribute precum `title`, `dueDate`, `priority`. Implementează logica de business pentru determinarea urgenței (`isUrgent()`) și a depășirii termenului (`isOverdue()`).
+    \item[\texttt{Activity}] Clasa centrală. Conține atribute precum `title`, `dueDate`, `priority`. Implementează business logic pentru determinarea urgenței (`isUrgent()`) și a depășirii termenului (`isOverdue()`).
 \end{description}
 
-\textbf{Exemplu Cod: Logica de Urgență}
+\textbf{Exemplu Cod: Urgency Logic}
 \begin{lstlisting}[language=Java, basicstyle=\small, frame=single]
 public boolean isUrgent() {
     if (status == ActivityStatus.FINISHED) {
@@ -76,38 +100,128 @@ public boolean isUrgent() {
 }
 \end{lstlisting}
 
-\subsection{Repository (Persistență)}
+\subsection{Repository (Persistence Layer)}
 \begin{description}
     \item[\texttt{ActivityRepository}] Extinde `JpaRepository`. Include interogări JPQL personalizate pentru filtrare avansată, căutare după text și statistici (ex: `findUrgentByUserId`).
 \end{description}
 
-\subsection{Service (Logică Business)}
+\subsection{Service (Business Logic Layer)}
 \begin{description}
     \item[\texttt{ActivityService}] Intermediar între Controller și Repository. 
     \begin{itemize}
-        \item Gestionează tranzacțiile.
+        \item Gestionează transactions (@Transactional).
         \item Implementează filtrarea și sortarea folosind \textbf{Java Streams}.
         \item Calculează statisticile pentru dashboard.
     \end{itemize}
 \end{description}
 
-\textbf{Exemplu Cod: Filtrare cu Java Streams}
+\newpage
+\textbf{Exemplu Cod: Filtrare cu Java Streams (metoda filterAndSort)}
 \begin{lstlisting}[language=Java, basicstyle=\footnotesize, columns=flexible, breaklines=true, frame=single]
-public List<Activity> filterAndSort(User user, ...) {
+public List<Activity> filterAndSort(User user, String categoryFilter, 
+                                    ActivityStatus status, String search, 
+                                    String sortBy, String sortDir) {
+    long startTime = System.nanoTime();  // MASURARE TIMP
     List<Activity> activities = findAllByUser(user);
     var stream = activities.stream();
 
-    // Filtru dupa categorie
+    // FILTRARE: Filtru dupa categorie
     if (categoryFilter != null && !categoryFilter.isEmpty()) {
-       // logica filtrare...
+        CategoryType enumCategory = CategoryType.valueOf(categoryFilter);
+        stream = stream.filter(a -> a.getCategory() == enumCategory);
     }
-    // ... restul logicii de filtrare
     
-    return stream.collect(Collectors.toList());
+    // FILTRARE: Filtru dupa status
+    if (status != null) {
+        stream = stream.filter(a -> a.getStatus() == status);
+    }
+    
+    // FILTRARE: Cautare in titlu sau descriere
+    if (search != null && !search.trim().isEmpty()) {
+        String searchLower = search.toLowerCase();
+        stream = stream.filter(a -> 
+            a.getTitle().toLowerCase().contains(searchLower) ||
+            a.getDescription().toLowerCase().contains(searchLower));
+    }
+    
+    // SORTARE cu Comparator
+    Comparator<Activity> comparator = getComparator(sortBy);
+    if ("desc".equalsIgnoreCase(sortDir)) {
+        comparator = comparator.reversed();
+    }
+    stream = stream.sorted(comparator);
+    
+    List<Activity> result = stream.collect(Collectors.toList());
+    
+    // MASURARE TIMP EXECUTIE
+    this.lastFilterExecutionTimeNanos = System.nanoTime() - startTime;
+    
+    return result;
 }
 \end{lstlisting}
 
-\subsection{Controller (Interacțiune)}
+\newpage
+\textbf{Exemplu Cod: Statistici cu Java Streams (metoda getStatistics)}
+\begin{lstlisting}[language=Java, basicstyle=\footnotesize, columns=flexible, breaklines=true, frame=single]
+public Map<String, Object> getStatistics(User user) {
+    List<Activity> allActivities = findAllByUser(user).stream()
+        .filter(a -> a.getStatus() == ActivityStatus.FINISHED || 
+                     !a.getStartDate().isAfter(now))
+        .collect(Collectors.toList());
+    
+    // COUNT: Numar activitati finalizate
+    long finished = allActivities.stream()
+        .filter(a -> a.getStatus() == ActivityStatus.FINISHED)
+        .count();
+    
+    // AVERAGE: Progres mediu (mapToInt + average)
+    double avgProgress = allActivities.stream()
+        .filter(a -> a.getStatus() != ActivityStatus.FINISHED)
+        .mapToInt(Activity::getProgressPercentage)
+        .average()
+        .orElse(0);
+    
+    // COUNT: Activitati urgente
+    long urgent = allActivities.stream()
+        .filter(Activity::isUrgent)
+        .count();
+    
+    // GROUPING: Distributie pe categorii (groupingBy + counting)
+    Map<String, Long> categoryDistribution = allActivities.stream()
+        .collect(Collectors.groupingBy(
+            Activity::getCategoryDisplayName, 
+            Collectors.counting()))
+        .entrySet().stream()
+        // SORTARE descrescator (MAX implicit prin reversed)
+        .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+        .collect(Collectors.toMap(
+            Map.Entry::getKey,
+            Map.Entry::getValue,
+            (e1, e2) -> e1,
+            LinkedHashMap::new));
+    
+    return stats;
+}
+\end{lstlisting}
+
+\textbf{Exemplu Cod: Comparare si Sortare Complexa}
+\begin{lstlisting}[language=Java, basicstyle=\footnotesize, columns=flexible, breaklines=true, frame=single]
+// COMPARARE: Comparator cu mai multe criterii (getTodayAgenda)
+Comparator<Activity> comparator = 
+    Comparator.comparing(Activity::getPriority).reversed()  // Max prioritate
+        .thenComparing(Activity::getDueDate);                // Min data
+
+// SORTARE: Activitati urgente (metoda getUrgentActivities)
+public List<Activity> getUrgentActivities(User user) {
+    return findAllByUser(user).stream()
+        .filter(Activity::isUrgent)
+        .sorted(Comparator.comparing(Activity::getDueDate))
+        .collect(Collectors.toList());
+}
+\end{lstlisting}
+
+\newpage
+\subsection{Controller (Interaction Layer)}
 \begin{description}
     \item[\texttt{DashboardController}] Pregătește datele agregate pentru pagina principală.
     \item[\texttt{ActivityController}] Gestionează cererile HTTP pentru CRUD (GET/POST), validarea form-urilor și redirecționarea utilizatorului.
@@ -163,6 +277,7 @@ Pagină dedicată unei singure activități care permite:
     \caption{Captură de ecran: Detalii Activitate}
 \end{figure}
 
+\newpage
 \section{Testarea Aplicației}
 
 Testarea a fost abordată pe două paliere pentru a asigura robustețea aplicației.
@@ -170,8 +285,8 @@ Testarea a fost abordată pe două paliere pentru a asigura robustețea aplicaț
 \subsection{Testare Unitară (JUnit 5)}
 S-au implementat teste unitare automate în clasa \texttt{ActivityManagerTest}. S-au verificat scenarii precum:
 \begin{itemize}
-    \item \textbf{Logică Urgență}: O activitate este urgentă doar dacă a început și termenul limită este în mai puțin de 24 de ore.
-    \item \textbf{Logică Depășire (Overdue)}: O activitate finalizată nu este niciodată marcată ca depășită, chiar dacă data a trecut.
+    \item \textbf{Urgency Logic}: O activitate este urgentă doar dacă a început și termenul limită este în mai puțin de 24 de ore.
+    \item \textbf{Overdue Logic}: O activitate finalizată nu este niciodată marcată ca depășită, chiar dacă data a trecut.
     \item \textbf{Calcul Progres}: Verificarea corectitudinii procentajului calculat pe baza indicatorilor bifati.
 \end{itemize}
 

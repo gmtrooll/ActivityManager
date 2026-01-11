@@ -157,8 +157,11 @@ Pentru debuggare, accesează consola H2:
 
 ## Bonus Features
 
-1. **Java Streams** - Filtrare și sortare cu `stream().filter().sorted()`
-2. **Măsurare timp execuție** - Afișat în ms pe pagina de activități
+1. **Java Streams** - Procesare avansată cu `stream()`:
+   - Filtrare (`filter()`), Sortare (`sorted()`), Comparare (`Comparator.comparing()`)
+   - Count (`count()`), Average (`mapToInt().average()`)
+   - Grouping (`Collectors.groupingBy()`), Min/Max (prin sortare)
+2. **Măsurare timp execuție** - Afișat în ms pe pagina de activități (`System.nanoTime()`)
 3. **Export CSV** - Download activități în format CSV
 4. **Progress bars** - Vizualizare procent completare indicatori
 5. **REST API** - Endpoint-uri JSON pentru testare cu POSTMAN
