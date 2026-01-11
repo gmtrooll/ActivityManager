@@ -3,27 +3,28 @@
 **Aplicație Java pentru gestionarea activităților studențești**
 
 > Autor: Madar Gabriel  
-> Versiune: 10 Decembrie 2025
+> Versiune: 10 Ianuarie 2026
 
 ---
 
-## 📋 Descriere
+## Descriere
 
 ActivityManager este o aplicație web dezvoltată în Java cu Spring Boot care permite studenților să își organizeze activitățile cotidiene pentru facultate. Aplicația oferă:
 
-- ✅ Gestionare CRUD activități (Adăugare, Vizualizare, Modificare, Ștergere)
-- ✅ 5 stări pentru activități: În desfășurare, Suspendată, Reluată, Repetată, Finalizată
-- ✅ Indicatori de progres pentru fiecare activitate
-- ✅ Categorizare: Curs, Laborator, Proiect, Examen
-- ✅ Sortare și filtrare cu Java Streams
-- ✅ Export în format CSV
-- ✅ Statistici detaliate
-- ✅ Validare date pe server (backend)
-- ✅ Confirmare ștergere în 2 pași
+- Gestionare CRUD activități (Adăugare, Vizualizare, Modificare, Ștergere)
+- 3 stări pentru activități: În desfășurare, Suspendată, Finalizată
+- Indicatori de progres pentru fiecare activitate
+- Categorizare: Curs, Laborator, Seminar, Proiect, Examen, Studiu Individual, Timp Liber, Altceva
+- Categorii personalizate (utilizatorii pot crea propriile categorii)
+- Sortare și filtrare cu Java Streams
+- Export în format CSV
+- Statistici detaliate
+- Validare date pe server (backend)
+- Confirmare ștergere în 2 pași
 
 ---
 
-## 🛠️ Tehnologii utilizate
+## Tehnologii utilizate
 
 | Componentă | Tehnologie |
 |------------|------------|
@@ -31,13 +32,13 @@ ActivityManager este o aplicație web dezvoltată în Java cu Spring Boot care p
 | Security | Spring Security |
 | Template Engine | Thymeleaf |
 | UI Framework | Bootstrap 5 |
-| Bază de date | H2 (in-memory) |
+| Bază de date | H2 (file-based) |
 | Build Tool | Maven |
 | Arhitectură | MVC |
 
 ---
 
-## 🚀 Rulare aplicație
+## Rulare aplicație
 
 ### Prerequisite
 - Java 17+ instalat
@@ -61,12 +62,12 @@ ActivityManager este o aplicație web dezvoltată în Java cu Spring Boot care p
    ```
 
 4. **Credențiale demo:**
-   - Email: `gabriel@test.com`
-   - Parolă: `parola123`
+   - Email: `test@test.com`
+   - Parolă: `test123`
 
 ---
 
-## 📁 Structura proiectului
+## Structura proiectului
 
 ```
 ActivityManager/
@@ -80,8 +81,13 @@ ActivityManager/
 │   │   ├── Activity.java
 │   │   ├── ProgressIndicator.java
 │   │   ├── ActivityStatus.java (enum)
-│   │   └── CategoryType.java (enum)
+│   │   ├── CategoryType.java (enum)
+│   │   └── CustomCategory.java
 │   ├── repository/                           # Spring Data Repositories
+│   │   ├── UserRepository.java
+│   │   ├── ActivityRepository.java
+│   │   ├── ProgressIndicatorRepository.java
+│   │   └── CustomCategoryRepository.java
 │   ├── service/                              # Logica de business
 │   │   ├── UserService.java
 │   │   ├── ActivityService.java
@@ -91,17 +97,27 @@ ActivityManager/
 │       ├── AuthController.java
 │       ├── DashboardController.java
 │       ├── ActivityController.java
-│       └── ExportController.java
+│       ├── ActivityRestController.java       # REST API pentru POSTMAN
+│       ├── ExportController.java
+│       └── DemoDataController.java
 └── src/main/resources/
     ├── application.properties                # Configurări
     ├── data.sql                              # Date demo
     ├── templates/                            # Thymeleaf templates
-    └── static/css/style.css                  # Stiluri CSS
+    │   ├── activities/
+    │   ├── fragments/
+    │   ├── dashboard.html
+    │   ├── login.html
+    │   ├── register.html
+    │   └── statistics.html
+    └── static/
+        ├── css/style.css
+        └── js/validation.js
 ```
 
 ---
 
-## 🔐 Funcționalități de securitate
+## Funcționalități de securitate
 
 - Autentificare cu Spring Security
 - Parole criptate cu BCrypt
@@ -110,17 +126,17 @@ ActivityManager/
 
 ---
 
-## 📊 Acces H2 Console
+## Acces H2 Console
 
 Pentru debuggare, accesează consola H2:
 - URL: `http://localhost:8080/h2-console`
-- JDBC URL: `jdbc:h2:mem:activitydb`
+- JDBC URL: `jdbc:h2:file:./data/activitydb`
 - User: `sa`
 - Password: (gol)
 
 ---
 
-## 📝 API Endpoints
+## API Endpoints
 
 | Endpoint | Metodă | Descriere |
 |----------|--------|-----------|
@@ -134,12 +150,16 @@ Pentru debuggare, accesează consola H2:
 | `/activities/{id}/delete` | POST | Ștergere (după confirmare) |
 | `/activities/export` | GET | Export CSV |
 | `/statistics` | GET | Statistici |
+| `/api/activities` | GET | REST API - Lista activități (JSON) |
+| `/api/activities/{id}` | GET | REST API - Detalii activitate (JSON) |
 
 ---
 
-## ✨ Bonus Features (Nota 10)
+## Bonus Features
 
 1. **Java Streams** - Filtrare și sortare cu `stream().filter().sorted()`
 2. **Măsurare timp execuție** - Afișat în ms pe pagina de activități
 3. **Export CSV** - Download activități în format CSV
 4. **Progress bars** - Vizualizare procent completare indicatori
+5. **REST API** - Endpoint-uri JSON pentru testare cu POSTMAN
+6. **Statistici avansate** - Scor de productivitate, rata de completare, focus score
