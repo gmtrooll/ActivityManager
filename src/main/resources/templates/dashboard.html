@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - ActivityManager</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+    <!-- Navbar -->
+    <div th:replace="~{fragments/navbar :: navbar}"></div>
+
+    <div class="container-fluid px-5">
+        <!-- Salut -->
+
+
+        <div class="row">
+            <!-- 3. TERMINATE (Finished, moved to LEFT, col-3) -->
+            <div class="col-lg-3 mb-4">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center">
+                        <div class="d-flex align-items-center gap-2">
+                            <h5 class="mb-0 text-success text-uppercase fw-bold">
+                                <i class="bi bi-check-circle-fill me-1"></i> Terminate
+                            </h5>
+                            <!-- Sort Buttons -->
+                            <div class="btn-group ms-3" role="group">
+                                <a th:href="@{/dashboard(sortFinished='priority', sort=${currentSort}, sortUpcoming=${currentSortUpcoming})}"
+                                    class="btn btn-sm d-flex align-items-center justify-content-center"
+                                    th:classappend="${currentSortFinished == 'priority'} ? 'btn-success text-white' : 'btn-outline-success'"
+                                    title="Prioritate" style="width: 32px; height: 32px;">
+                                    <i class="bi bi-star-fill"></i>
+                                </a>
+                                <a th:href="@{/dashboard(sortFinished='recent', sort=${currentSort}, sortUpcoming=${currentSortUpcoming})}"
+                                    class="btn btn-sm d-flex align-items-center justify-content-center"
+                                    th:classappend="${currentSortFinished == 'recent'} ? 'btn-success text-white' : 'btn-outline-success'"
+                                    title="Recente" style="width: 32px; height: 32px;">
+                                    <i class="bi bi-clock-history"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${#lists.isEmpty(finished)}" class="text-center py-3">
+                            <p class="text-muted small mb-0">Nicio activitate finalizată.</p>
+                        </div>
+                        <div th:unless="${#lists.isEmpty(finished)}" class="list-group list-group-flush"
+                            id="finishedList">
+                            <div th:each="activity, iterStat : ${finished}" class="list-group-item px-0 py-2 border-0"
+                                th:classappend="${iterStat.index >= 5} ? 'd-none'">
+                                <div class="d-flex align-items-center">
+                                    <!-- Date Box (Finished Date) -->
+                                    <div class="me-3 text-center bg-light rounded p-2" style="min-width: 50px;">
+                                        <span class="d-block fw-bold text-success"
+                                            th:text="${#temporals.format(activity.updatedAt, 'dd')}">01</span>
+                                        <small class="text-uppercase text-muted" style="font-size: 0.6rem;"
+                                            th:text="${#temporals.format(activity.updatedAt, 'MMM')}">JAN</small>
+                                    </div>
+
+                                    <div class="flex-grow-1 overflow-hidden">
+                                        <a th:href="@{/activities/{id}(id=${activity.id})}"
+                                            class="text-decoration-none">
+                                            <h6 class="mb-0 text-muted text-truncate" th:text="${activity.title}">Titlu
+                                            </h6>
+                                        </a>
+                                        <small class="text-muted d-flex align-items-center">
+                                            Finalizat: <span class="ms-1 me-2"
+                                                th:text="${#temporals.format(activity.updatedAt, 'HH:mm')}">Time</span>
+                                            <span class="text-warning" style="font-size: 0.8rem;">
+                                                <span th:each="i : ${#numbers.sequence(1, activity.priority)}">★</span>
+                                            </span>
+                                        </small>
+                                    </div>
+
+                                    <form th:action="@{/activities/{id}/status(id=${activity.id})}" method="post"
+                                        style="margin:0;">
+                                        <input type="hidden" name="status" value="IN_PROGRESS">
+                                        <input type="hidden" name="source" value="dashboard">
+                                        <button type="submit"
+                                            class="btn btn-outline-success btn-sm rounded-circle d-flex align-items-center justify-content-center p-0"
+                                            style="width: 32px; height: 32px;" title="Repetă">
+                                            <i class="bi bi-arrow-repeat"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Show More Button -->
+                        <div th:if="${finished.size() > 5}" class="mt-2 text-center">
+                            <button id="btnShowMoreFinished"
+                                class="btn btn-sm btn-link text-decoration-none text-success"
+                                onclick="showMore('finishedList', 'btnShowMoreFinished')">
+                                Arată mai multe <i class="bi bi-chevron-down"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 1. AGENDA ZILEI (Middle Column, col-6) -->
+            <div class="col-lg-6 mb-4">
+                <div class="card shadow-sm h-100">
+                    <div class="card-header bg-white border-bottom py-3 d-flex align-items-center">
+                        <div class="d-flex align-items-center gap-2">
+                            <h5 class="mb-0 text-primary text-uppercase fw-bold">
+                                <i class="bi bi-calendar-check me-2"></i> Agenda Zilei
+                            </h5>
+                            <!-- Sort Buttons -->
+                            <div class="btn-group ms-3" role="group">
+                                <a th:href="@{/dashboard(sort='priority', sortUpcoming=${currentSortUpcoming}, sortFinished=${currentSortFinished})}"
+                                    class="btn btn-sm d-flex align-items-center justify-content-center"
+                                    th:classappend="${currentSort == 'priority'} ? 'btn-primary' : 'btn-outline-primary'"
+                                    title="Sortează după Prioritate" style="width: 32px; height: 32px;">
+                                    <i class="bi bi-star-fill"></i>
+                                </a>
+                                <a th:href="@{/dashboard(sort='time', sortUpcoming=${currentSortUpcoming}, sortFinished=${currentSortFinished})}"
+                                    class="btn btn-sm d-flex align-items-center justify-content-center"
+                                    th:classappend="${currentSort == 'time' || currentSort == null} ? 'btn-primary' : 'btn-outline-primary'"
+                                    title="Sortează după Timp Rămas" style="width: 32px; height: 32px;">
+                                    <i class="bi bi-clock-history"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div th:if="${#lists.isEmpty(agenda)}" class="text-center py-5">
+                            <div class="mb-3">
+                                <i class="bi bi-cup-hot text-muted opacity-50" style="font-size: 3rem;"></i>
+                            </div>
+                            <h5 class="text-muted">Nimic în agendă momentan!</h5>
+                            <p class="text-small text-muted mb-0">Doar activitățile începute apar aici.</p>
+                        </div>
+
+                        <div th:unless="${#lists.isEmpty(agenda)}" class="d-flex flex-column gap-3 p-3">
+                            <div th:each="activity : ${agenda}"
+                                class="card shadow-sm border-0 border-start border-4 p-2"
+                                th:classappend="${activity.overdue} ? 'border-danger' : (${activity.status.name() == 'FINISHED'} ? 'border-success' : 'border-warning')">
+
+                                <div class="d-flex align-items-center">
+                                    <!-- 1. LEFT: Action Buttons (Fixed) -->
+                                    <div class="d-flex gap-1 me-3">
+                                        <!-- Pause -->
+                                        <form th:if="${activity.status.name() == 'IN_PROGRESS'}"
+                                            th:action="@{/activities/{id}/status(id=${activity.id})}" method="post"
+                                            style="margin:0;">
+                                            <input type="hidden" name="status" value="SUSPENDED">
+                                            <input type="hidden" name="source" value="dashboard">
+                                            <button type="submit"
+                                                class="btn btn-outline-warning btn-sm rounded-circle d-flex align-items-center justify-content-center p-0"
+                                                style="width: 32px; height: 32px;" title="Pauză">
+                                                <i class="bi bi-pause-fill"></i>
+                                            </button>
+                                        </form>
+
+                                        <!-- Resume -->
+                                        <form th:if="${activity.status.name() == 'SUSPENDED'}"
+                                            th:action="@{/activities/{id}/status(id=${activity.id})}" method="post"
+                                            style="margin:0;">
+                                            <input type="hidden" name="status" value="IN_PROGRESS">
+                                            <input type="hidden" name="source" value="dashboard">
+                                            <button type="submit"
+                                                class="btn btn-outline-primary btn-sm rounded-circle d-flex align-items-center justify-content-center p-0"
+                                                style="width: 32px; height: 32px;" title="Continuă">
+                                                <i class="bi bi-play-fill"></i>
+                                            </button>
+                                        </form>
+
+                                        <!-- Finish -->
+                                        <form th:action="@{/activities/{id}/status(id=${activity.id})}" method="post"
+                                            style="margin:0;">
+                                            <input type="hidden" name="status" value="FINISHED">
+                                            <input type="hidden" name="source" value="dashboard">
+                                            <button th:if="${activity.status.name() != 'FINISHED'}" type="submit"
+                                                class="btn btn-outline-success btn-sm rounded-circle d-flex align-items-center justify-content-center p-0"
+                                                style="width: 32px; height: 32px;" title="Finalizează">
+                                                <i class="bi bi-check-lg"></i>
+                                            </button>
+                                            <button th:if="${activity.status.name() == 'FINISHED'}" type="button"
+                                                disabled
+                                                class="btn btn-success btn-sm rounded-circle d-flex align-items-center justify-content-center p-0"
+                                                style="width: 32px; height: 32px;" title="Finalizată">
+                                                <i class="bi bi-check-lg text-white"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+
+                                    <!-- 2. MIDDLE: Content (Grow) -->
+                                    <div class="flex-grow-1 overflow-hidden">
+                                        <!-- Line 1: Title & Warning -->
+                                        <div class="mb-1 d-flex align-items-center">
+                                            <a th:href="@{/activities/{id}(id=${activity.id})}"
+                                                class="text-dark text-decoration-none fw-bold text-truncate"
+                                                style="max-width: 100%; font-size: 1.05rem;"
+                                                th:classappend="${activity.status.name() == 'FINISHED'} ? 'text-decoration-line-through text-muted'"
+                                                th:text="${activity.title}">Titlu Activitate Lung</a>
+
+                                            <i th:if="${activity.urgent and !activity.overdue and activity.status.name() != 'FINISHED'}"
+                                                class="bi bi-exclamation-triangle-fill text-danger ms-2"
+                                                title="Scadent în mai puțin de 24h!"></i>
+                                        </div>
+
+                                        <!-- Line 2: Category & Date -->
+                                        <div class="mb-1 d-flex align-items-center text-muted small">
+                                            <span class="badge badge-soft-secondary me-2"
+                                                th:text="${activity.categoryDisplayName}">Categorie</span>
+
+                                            <span class="d-flex align-items-center gap-1">
+                                                <i class="bi bi-calendar-event me-1"></i>
+                                                <span
+                                                    th:text="${#temporals.format(activity.startDate, 'dd MMM HH:mm')}">Start</span>
+                                                <span>-</span>
+                                                <span th:text="${#temporals.format(activity.dueDate, 'dd MMM HH:mm')}"
+                                                    th:classappend="${activity.overdue} ? 'text-danger fw-bold' : 'fw-bold text-dark'">End</span>
+                                            </span>
+                                            <span class="d-flex ms-2 text-warning" title="Prioritate">
+                                                <span th:each="i : ${#numbers.sequence(1, activity.priority)}">★</span>
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <!-- 3. RIGHT: Status Badge -->
+                                    <div class="ms-3 align-self-center">
+                                        <span class="badge"
+                                            th:classappend="${activity.overdue} ? 'badge-soft-danger' : (${activity.status.name() == 'FINISHED'} ? 'badge-soft-success' : 'badge-soft-warning')"
+                                            th:text="${activity.status.displayName}">Status</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. IN CURAND (Right Column, col-3) -->
+            <div class="col-lg-3 mb-4">
+                <div class="card shadow-sm border-0 h-100">
+                    <div class="card-header bg-transparent border-bottom py-3 d-flex align-items-center">
+                        <div class="d-flex align-items-center gap-2">
+                            <h5 class="mb-0 text-secondary text-uppercase fw-bold">
+                                <i class="bi bi-hourglass-split me-1"></i> În curând
+                            </h5>
+                            <!-- Sort Buttons -->
+                            <div class="btn-group ms-3" role="group">
+                                <a th:href="@{/dashboard(sortUpcoming='priority', sort=${currentSort}, sortFinished=${currentSortFinished})}"
+                                    class="btn btn-sm d-flex align-items-center justify-content-center"
+                                    th:classappend="${currentSortUpcoming == 'priority'} ? 'btn-primary' : 'btn-outline-primary'"
+                                    title="Prioritate" style="width: 32px; height: 32px;">
+                                    <i class="bi bi-star-fill"></i>
+                                </a>
+                                <a th:href="@{/dashboard(sortUpcoming='time', sort=${currentSort}, sortFinished=${currentSortFinished})}"
+                                    class="btn btn-sm d-flex align-items-center justify-content-center"
+                                    th:classappend="${currentSortUpcoming == 'time'} ? 'btn-primary' : 'btn-outline-primary'"
+                                    title="Timp" style="width: 32px; height: 32px;">
+                                    <i class="bi bi-clock-history"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${#lists.isEmpty(upcoming)}" class="text-center py-3">
+                            <p class="text-muted small mb-0">Nimic planificat.</p>
+                        </div>
+                        <div th:unless="${#lists.isEmpty(upcoming)}" class="list-group list-group-flush"
+                            id="upcomingList">
+                            <div th:each="activity, iterStat : ${upcoming}" class="list-group-item px-0 py-2 border-0"
+                                th:classappend="${iterStat.index >= 5} ? 'd-none'">
+                                <div class="d-flex align-items-center">
+                                    <div class="me-3 text-center bg-light rounded p-2" style="min-width: 50px;">
+                                        <span class="d-block fw-bold text-dark"
+                                            th:text="${#temporals.format(activity.startDate, 'dd')}">01</span>
+                                        <small class="text-uppercase text-muted" style="font-size: 0.6rem;"
+                                            th:text="${#temporals.format(activity.startDate, 'MMM')}">JAN</small>
+                                    </div>
+                                    <div class="flex-grow-1 overflow-hidden">
+                                        <a th:href="@{/activities/{id}(id=${activity.id})}"
+                                            class="text-decoration-none">
+                                            <h6 class="mb-0 text-truncate text-dark" th:text="${activity.title}">
+                                                Titlu
+                                            </h6>
+                                        </a>
+                                        <small class="text-muted d-flex align-items-center flex-wrap">
+                                            <span th:text="${activity.categoryDisplayName}" class="me-1">Cat</span> •
+                                            <span class="ms-1 me-2">Start: <span
+                                                    th:text="${#temporals.format(activity.startDate, 'HH:mm')}">10:00</span></span>
+                                            <span class="text-warning d-flex">
+                                                <small
+                                                    th:each="i : ${#numbers.sequence(1, activity.priority)}">★</small>
+                                            </span>
+                                        </small>
+                                    </div>
+                                    <!-- Old star div removed from here -->
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Show More Button -->
+                        <div th:if="${upcoming.size() > 5}" class="mt-2 text-center">
+                            <button id="btnShowMoreUpcoming" class="btn btn-sm btn-link text-decoration-none"
+                                onclick="showMore('upcomingList', 'btnShowMoreUpcoming')">
+                                Arată mai multe <i class="bi bi-chevron-down"></i>
+                            </button>
+                        </div>
+                        <div class="mt-3 text-center">
+                            <a th:href="@{/activities/new}" class="btn btn-sm btn-outline-primary w-100">
+                                <i class="bi bi-plus-lg"></i> Planifică
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function showMore(listId, btnId) {
+            const list = document.getElementById(listId);
+            // Get hidden items (non-live collection selector for safety in loop, or just standard querySelectorAll)
+            const hiddenItems = list.querySelectorAll('.d-none');
+
+            let count = 0;
+            for (let i = 0; i < hiddenItems.length; i++) {
+                if (count < 5) {
+                    hiddenItems[i].classList.remove('d-none');
+                    count++;
+                } else {
+                    break;
+                }
+            }
+
+            // Check if any remain hidden to toggle button
+            if (list.querySelectorAll('.d-none').length === 0) {
+                document.getElementById(btnId).style.display = 'none';
+            }
+        }
+    </script>
+</body>
+
+</html>

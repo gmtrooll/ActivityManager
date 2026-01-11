@@ -1,0 +1,207 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[romanian]{babel}
+\usepackage{geometry}
+\usepackage{listings}
+\usepackage{color}
+\usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{enumitem}
+
+\geometry{
+ a4paper,
+ total={170mm,257mm},
+ left=20mm,
+ top=20mm,
+}
+
+\title{\textbf{Raport Proiect: Activity Manager}}
+\author{Madar Gabriel}
+\date{10 Ianuarie 2026}
+
+\begin{document}
+
+\maketitle
+
+\tableofcontents
+\newpage
+
+\section{Specificare funcționalități}
+
+\subsection{Funcționalități de bază}
+Aplicația \textbf{Activity Manager} este o soluție software destinată gestionării timpului și sarcinilor pentru studenți. Principalele funcționalități de bază includ:
+
+\begin{itemize}
+    \item \textbf{Gestiunea Activităților (CRUD)}: Utilizatorii pot crea, citi, actualiza și șterge activități. Fiecare activitate conține titlu, descriere, dată de start, dată scadentă, prioritate și categorie.
+    \item \textbf{Categorii Personale}: Pe lângă categoriile standard (Curs, Laborator, Examen), utilizatorii pot defini categorii personalizate.
+    \item \textbf{Statusuri Multiple}: Activitățile trec prin diverse stări: \textit{În Desfășurare, Suspendată, Finalizată}.
+    \item \textbf{Indicatori de Progres}: Posibilitatea de a împărți o activitate în sub-sarcini (milestones) bifabile pentru a urmări progresul procentual.
+\end{itemize}
+
+\subsection{Funcționalități suplimentare}
+Pe lângă cerințele fundamentale, proiectul include funcționalități avansate pentru o experiență superioară:
+
+\begin{itemize}
+    \item \textbf{Dashboard Inteligent}: O pagină principală care agregă "Agenda Zilei" (activități urgente sau planificate azi), activități viitoare și istoric.
+    \item \textbf{Statistici de Productivitate}: Calcularea unui "Scor de Productivitate" bazat pe o formulă ponderată ($80\%$ rată completare + $20\%$ punctualitate).
+    \item \textbf{Monitorizare Performanță}: Afișarea timpului de execuție pentru operațiunile de filtrare în interfață (cerință bonus).
+    \item \textbf{REST API}: Expunerea datelor prin endpoint-uri JSON (`/api/activities`) pentru integrare cu alte sisteme sau testare cu Postman.
+    \item \textbf{Validare Avansată}: Reguli stricte de validare (ex: data de start trebuie să fie înaintea datei scadente) implementate atât în backend cât și în frontend.
+\end{itemize}
+
+\section{Descrierea structurii proiectului}
+
+Proiectul este construit pe arhitectura \textbf{MVC (Model-View-Controller)} folosind framework-ul \textbf{Spring Boot}.
+
+\subsection{Model (Entități)}
+\begin{description}
+    \item[\texttt{Activity}] Clasa centrală. Conține atribute precum `title`, `dueDate`, `priority`. Implementează logica de business pentru determinarea urgenței (`isUrgent()`) și a depășirii termenului (`isOverdue()`).
+\end{description}
+
+\textbf{Exemplu Cod: Logica de Urgență}
+\begin{lstlisting}[language=Java, basicstyle=\small, frame=single]
+public boolean isUrgent() {
+    if (status == ActivityStatus.FINISHED) {
+        return false;
+    }
+    LocalDateTime now = LocalDateTime.now();
+    // Urgent doar daca a inceput si scade rapid (< 24h)
+    if (startDate != null && startDate.isAfter(now)) {
+        return false; // Nu a inceput inca
+    }
+
+    LocalDateTime oneDayFromNow = now.plusDays(1);
+    return dueDate != null && dueDate.isBefore(oneDayFromNow);
+}
+\end{lstlisting}
+
+\subsection{Repository (Persistență)}
+\begin{description}
+    \item[\texttt{ActivityRepository}] Extinde `JpaRepository`. Include interogări JPQL personalizate pentru filtrare avansată, căutare după text și statistici (ex: `findUrgentByUserId`).
+\end{description}
+
+\subsection{Service (Logică Business)}
+\begin{description}
+    \item[\texttt{ActivityService}] Intermediar între Controller și Repository. 
+    \begin{itemize}
+        \item Gestionează tranzacțiile.
+        \item Implementează filtrarea și sortarea folosind \textbf{Java Streams}.
+        \item Calculează statisticile pentru dashboard.
+    \end{itemize}
+\end{description}
+
+\textbf{Exemplu Cod: Filtrare cu Java Streams}
+\begin{lstlisting}[language=Java, basicstyle=\footnotesize, columns=flexible, breaklines=true, frame=single]
+public List<Activity> filterAndSort(User user, ...) {
+    List<Activity> activities = findAllByUser(user);
+    var stream = activities.stream();
+
+    // Filtru dupa categorie
+    if (categoryFilter != null && !categoryFilter.isEmpty()) {
+       // logica filtrare...
+    }
+    // ... restul logicii de filtrare
+    
+    return stream.collect(Collectors.toList());
+}
+\end{lstlisting}
+
+\subsection{Controller (Interacțiune)}
+\begin{description}
+    \item[\texttt{DashboardController}] Pregătește datele agregate pentru pagina principală.
+    \item[\texttt{ActivityController}] Gestionează cererile HTTP pentru CRUD (GET/POST), validarea form-urilor și redirecționarea utilizatorului.
+    \item[\texttt{ActivityRestController}] Controller dedicat API-ului JSON.
+\end{description}
+
+\section{Interfața Grafică (UI)}
+
+Interfața este realizată folosind \textbf{Thymeleaf} și \textbf{Bootstrap 5}, asigurând un design responsiv și modern.
+
+\subsection{Dashboard}
+Punctul central de acces. Este împărțit în trei secțiuni logice:
+\begin{enumerate}
+    \item \textbf{Agenda Zilei}: Afișează activitățile curente. Include indicatori vizuali pentru prioritate (stele) și urgență (badge roșu).
+    \item \textbf{În Curând}: Listă cu activitățile planificate pentru viitorul apropiat.
+    \item \textbf{Activități Finalizate}: Istoric complet al sarcinilor terminate, esențial pentru urmărirea progresului.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    % INLOCUIESTE 'dashboard.png' CU NUMELE SCREENSHOT-ULUI TAU
+    \includegraphics[width=0.9\textwidth]{dashboard.png}
+    \caption{Captură de ecran: Dashboard Principal}
+\end{figure}
+
+\subsection{Lista Activități}
+Permite explorarea detaliată a datelor. Include:
+\begin{itemize}
+    \item \textbf{Bară de Filtrare}: Utilizatorul poate filtra după status, categorie sau căuta după text.
+    \item \textbf{Sortare}: Coloane sortabile (Titlu, Dată, Prioritate).
+    \item \textbf{Metrice}: Afișarea în timp real a duratei procesării filtrării (ex: "Timp filtrare: 15ms").
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    % INLOCUIESTE 'list.png' CU NUMELE SCREENSHOT-ULUI TAU
+    \includegraphics[width=0.9\textwidth]{list.png}
+    \caption{Captură de ecran: Lista Activități}
+\end{figure}
+
+\subsection{Detalii Activitate}
+Pagină dedicată unei singure activități care permite:
+\begin{itemize}
+    \item Vizualizarea stării curente și a timpului rămas.
+    \item Adăugarea și bifarea indicatorilor de progres.
+    \item Modificarea statusului prin butoane de acțiune rapidă.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    % INLOCUIESTE 'detail.png' CU NUMELE SCREENSHOT-ULUI TAU
+    \includegraphics[width=0.8\textwidth]{detail.png}
+    \caption{Captură de ecran: Detalii Activitate}
+\end{figure}
+
+\section{Testarea Aplicației}
+
+Testarea a fost abordată pe două paliere pentru a asigura robustețea aplicației.
+
+\subsection{Testare Unitară (JUnit 5)}
+S-au implementat teste unitare automate în clasa \texttt{ActivityManagerTest}. S-au verificat scenarii precum:
+\begin{itemize}
+    \item \textbf{Logică Urgență}: O activitate este urgentă doar dacă a început și termenul limită este în mai puțin de 24 de ore.
+    \item \textbf{Logică Depășire (Overdue)}: O activitate finalizată nu este niciodată marcată ca depășită, chiar dacă data a trecut.
+    \item \textbf{Calcul Progres}: Verificarea corectitudinii procentajului calculat pe baza indicatorilor bifati.
+\end{itemize}
+
+\textbf{Exemplu Cod: Test JUnit pentru Urgență}
+\begin{lstlisting}[language=Java, basicstyle=\small, frame=single]
+@Test
+void testIsUrgent_WhenStartedAndDueSoon_ShouldBeTrue() {
+    // setam data de start in trecut
+    activity.setStartDate(LocalDateTime.now().minusHours(1));
+    // Due in 23 hours (less than 1 day)
+    activity.setDueDate(LocalDateTime.now().plusHours(23));
+
+    assertTrue(activity.isUrgent(), 
+        "Activitatea ar trebui sa fie urgenta");
+}
+\end{lstlisting}
+
+\subsection{Testare API (Testare Manuală)}
+S-a utilizat \textbf{Postman} pentru a verifica endpoint-urile REST expuse de \texttt{ActivityRestController}. S-a validat formatul JSON returnat și codurile de răspuns HTTP (200 OK, 404 Not Found).
+
+\section{Idei de Îmbunătățire}
+
+Pentru dezvoltarea ulterioară a aplicației, propun următoarele 5 îmbunătățiri:
+
+\begin{enumerate}
+    \item \textbf{Notificări Automate prin Email}: Trimiterea unor alerte cu 24 de ore înainte de termenul limită al unei activități importante.
+    \item \textbf{Integrare Calendar Extern}: Posibilitatea de a exporta activitățile în format iCal sau integrare directă cu Google Calendar.
+    \item \textbf{Sistem de Gamification}: Introducerea de insigne (ex: "Săptămână Perfectă") și niveluri pentru a motiva utilizatorii să finalizeze task-urile la timp.
+    \item \textbf{Export Avansat Rapoarte}: Generarea de rapoarte PDF detaliate cu grafice de productivitate pentru a fi prezentate tutorilor/profesorilor.
+    \item \textbf{Modul Colaborativ}: Posibilitatea de a partaja activități sau proiecte întregi cu alți colegi (lucru în echipă).
+\end{enumerate}
+
+\end{document}

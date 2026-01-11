@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${isEdit} ? 'Editare Activitate' : 'Activitate Nouă'">Formular Activitate</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+    <div th:replace="~{fragments/navbar :: navbar}"></div>
+
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card shadow">
+                    <div class="card-header bg-primary text-white">
+                        <h4 class="mb-0">
+                            <i th:class="${isEdit} ? 'bi bi-pencil-square' : 'bi bi-plus-circle'"></i>
+                            <span th:text="${isEdit} ? 'Editare Activitate' : 'Activitate Nouă'">Formular</span>
+                        </h4>
+                    </div>
+
+                    <div class="card-body p-4">
+                        <!-- Mesaj eroare -->
+                        <div th:if="${error}" class="alert alert-danger" role="alert">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            <span th:text="${error}">Eroare</span>
+                        </div>
+
+                        <form th:action="${isEdit} ? @{/activities/{id}(id=${activity.id})} : @{/activities}"
+                            th:object="${activity}" method="post" novalidate>
+
+                            <!-- Titlu -->
+                            <div class="mb-3">
+                                <label for="title" class="form-label">Titlu *</label>
+                                <input type="text" id="title" th:field="*{title}"
+                                    th:class="${#fields.hasErrors('title')} ? 'form-control is-invalid' : 'form-control'"
+                                    placeholder="Ex: Tema la Programare">
+                                <div th:if="${#fields.hasErrors('title')}" class="invalid-feedback">
+                                    <span th:errors="*{title}">Eroare titlu</span>
+                                </div>
+                            </div>
+
+                            <!-- Descriere -->
+                            <div class="mb-3">
+                                <label for="description" class="form-label">Descriere</label>
+                                <textarea id="description" th:field="*{description}" class="form-control" rows="3"
+                                    placeholder="Descriere detaliată a activității..."></textarea>
+                            </div>
+
+                            <div class="row">
+                                <!-- Categorie -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="categorySelect" class="form-label">Categorie *</label>
+                                    <select id="categorySelect" name="categorySelect" class="form-select">
+                                        <option value="">-- Selectează categoria --</option>
+                                        <optgroup label="Categorii predefinite">
+                                            <option th:each="cat : ${categories}" th:value="${cat.name()}"
+                                                th:selected="${activity.category != null and activity.category.name() == cat.name()}"
+                                                th:text="${cat.displayName}">Categorie</option>
+                                        </optgroup>
+                                        <optgroup label="Categorii personalizate"
+                                            th:if="${customCategories != null and !customCategories.isEmpty()}">
+                                            <option th:each="customCat : ${customCategories}"
+                                                th:value="'CUSTOM:' + ${customCat.name}"
+                                                th:selected="${activity.customCategoryName != null and activity.customCategoryName == customCat.name}"
+                                                th:text="${customCat.name}">Custom Cat</option>
+                                        </optgroup>
+                                    </select>
+                                    <!-- Hidden fields for actual values -->
+                                    <input type="hidden" id="category" name="category" th:value="${activity.category}">
+                                    <input type="hidden" id="customCategoryName" name="customCategoryName"
+                                        th:value="${activity.customCategoryName}">
+
+                                    <div class="invalid-feedback" id="categoryError" style="display: none;">
+                                        Categoria este obligatorie
+                                    </div>
+
+                                    <!-- Adaugare / Gestionare categorii -->
+                                    <div class="mt-2 d-flex gap-3">
+                                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none"
+                                            data-bs-toggle="modal" data-bs-target="#addCategoryModal">
+                                            <i class="bi bi-plus-circle"></i> Adaugă categorie nouă
+                                        </button>
+
+                                        <button type="button"
+                                            class="btn btn-link btn-sm p-0 text-decoration-none text-secondary"
+                                            data-bs-toggle="modal" data-bs-target="#manageCategoriesModal"
+                                            th:if="${customCategories != null and !customCategories.isEmpty()}">
+                                            <i class="bi bi-gear"></i> Gestionează categorii
+                                        </button>
+                                    </div>
+
+                                </div>
+
+                                <!-- Prioritate -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="priority" class="form-label">Prioritate (1-5) *</label>
+                                    <select id="priority" th:field="*{priority}"
+                                        th:class="${#fields.hasErrors('priority')} ? 'form-select is-invalid' : 'form-select'">
+                                        <option value="1">1 - Scăzută ★</option>
+                                        <option value="2">2 - Mică ★★</option>
+                                        <option value="3">3 - Medie ★★★</option>
+                                        <option value="4">4 - Mare ★★★★</option>
+                                        <option value="5">5 - Urgentă ★★★★★</option>
+                                    </select>
+                                    <div th:if="${#fields.hasErrors('priority')}" class="invalid-feedback">
+                                        <span th:errors="*{priority}">Eroare prioritate</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <!-- Data start -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="startDate" class="form-label">Data de start *</label>
+                                    <input type="datetime-local" id="startDate" th:field="*{startDate}"
+                                        th:class="${#fields.hasErrors('startDate')} ? 'form-control is-invalid' : 'form-control'">
+                                    <div th:if="${#fields.hasErrors('startDate')}" class="invalid-feedback">
+                                        <span th:errors="*{startDate}">Eroare data start</span>
+                                    </div>
+                                </div>
+
+                                <!-- Data scadentă -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="dueDate" class="form-label">Data scadentă *</label>
+                                    <input type="datetime-local" id="dueDate" th:field="*{dueDate}"
+                                        th:class="${#fields.hasErrors('dueDate')} ? 'form-control is-invalid' : 'form-control'">
+                                    <div th:if="${#fields.hasErrors('dueDate')}" class="invalid-feedback">
+                                        <span th:errors="*{dueDate}">Eroare data scadentă</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr>
+
+                            <div class="d-flex justify-content-between">
+                                <a th:href="@{/activities}" class="btn btn-outline-secondary">
+                                    <i class="bi bi-arrow-left"></i> Anulează
+                                </a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-check-lg"></i>
+                                    <span
+                                        th:text="${isEdit} ? 'Salvează modificările' : 'Creează activitate'">Salvează</span>
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Adaugare Categorie -->
+    <div class="modal fade" id="addCategoryModal" tabindex="-1" aria-labelledby="addCategoryModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addCategoryModalLabel">Adaugă categorie nouă</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form th:action="@{/activities/categories/custom}" method="post">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="categoryName" class="form-label">Nume categorie</label>
+                            <input type="text" id="categoryName" name="categoryName" class="form-control"
+                                placeholder="Ex: Proiecte Personale" minlength="2" maxlength="50" required>
+                            <div class="form-text">Numele trebuie să fie unic și să aibă minim 2 caractere.</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anulează</button>
+                        <button type="submit" class="btn btn-primary">Salvează categoria</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Gestionare Categorii -->
+    <div class="modal fade" id="manageCategoriesModal" tabindex="-1" aria-labelledby="manageCategoriesModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="manageCategoriesModalLabel">Gestionează categoriile</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div th:if="${customCategories == null or customCategories.isEmpty()}"
+                        class="text-muted text-center">
+                        Nu ai creat nicio categorie personalizată.
+                    </div>
+                    <ul class="list-group list-group-flush"
+                        th:if="${customCategories != null and !customCategories.isEmpty()}">
+                        <li class="list-group-item d-flex justify-content-between align-items-center"
+                            th:each="cat : ${customCategories}">
+                            <span th:text="${cat.name}" class="fw-bold">Nume Categorie</span>
+                            <form th:action="@{/activities/categories/custom/{id}/delete(id=${cat.id})}" method="post"
+                                onsubmit="return confirm('Ești sigur că vrei să ștergi această categorie?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Șterge">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Închide</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/validation.js}"></script>
+    <script>
+        // Handle category selection (sync visible select with hidden fields)
+        document.addEventListener('DOMContentLoaded', function () {
+            const categorySelect = document.getElementById('categorySelect');
+            const categoryHidden = document.getElementById('category');
+            const customCategoryHidden = document.getElementById('customCategoryName');
+
+            if (categorySelect) {
+                // Initial sync based on current selection
+                syncCategoryFields();
+
+                // Listen for changes
+                categorySelect.addEventListener('change', syncCategoryFields);
+            }
+
+            function syncCategoryFields() {
+                const selectedValue = categorySelect.value;
+
+                if (selectedValue.startsWith('CUSTOM:')) {
+                    // Custom category selected
+                    categoryHidden.value = '';
+                    customCategoryHidden.value = selectedValue.substring(7); // Remove 'CUSTOM:' prefix
+                } else if (selectedValue) {
+                    // Enum category selected
+                    categoryHidden.value = selectedValue;
+                    customCategoryHidden.value = '';
+                } else {
+                    // Nothing selected
+                    categoryHidden.value = '';
+                    customCategoryHidden.value = '';
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>

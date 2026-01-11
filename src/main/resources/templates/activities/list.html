@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Activități - ActivityManager</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+    <div th:replace="~{fragments/navbar :: navbar}"></div>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="row mb-4">
+            <div class="col">
+                <h2><i class="bi bi-list-task"></i> Activitățile mele</h2>
+            </div>
+            <div class="col-auto">
+                <a th:href="@{/activities/export}" class="btn btn-outline-success me-2">
+                    <i class="bi bi-download"></i> Export CSV
+                </a>
+                <a th:href="@{/activities/new}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg"></i> Activitate nouă
+                </a>
+            </div>
+        </div>
+
+        <!-- Mesaje -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <span th:text="${success}">Succes</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <span th:text="${error}">Eroare</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Filtre și sortare -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <form th:action="@{/activities}" method="get" class="row g-3 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label">Categorie</label>
+                        <select name="category" class="form-select">
+                            <option value="">Toate categoriile</option>
+                            <optgroup label="Categorii predefinite">
+                                <option th:each="cat : ${categories}" th:value="${cat.name()}"
+                                    th:text="${cat.displayName}"
+                                    th:selected="${currentCategory != null and currentCategory == cat.name()}">
+                                </option>
+                            </optgroup>
+                            <optgroup label="Categorii personalizate"
+                                th:if="${customCategories != null and !customCategories.isEmpty()}">
+                                <option th:each="customCat : ${customCategories}"
+                                    th:value="'CUSTOM:' + ${customCat.name}" th:text="${customCat.name}"
+                                    th:selected="${currentCategory != null and currentCategory == ('CUSTOM:' + customCat.name)}">
+                                </option>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Status</label>
+                        <select name="status" class="form-select">
+                            <option value="">Toate statusurile</option>
+                            <option th:each="st : ${statuses}" th:value="${st}" th:text="${st.displayName}"
+                                th:selected="${st == currentStatus}">
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label">Sortare</label>
+                        <select name="sort" class="form-select">
+                            <option value="dueDate" th:selected="${currentSort == 'dueDate'}">Data scadentă</option>
+                            <option value="title" th:selected="${currentSort == 'title'}">Titlu</option>
+                            <option value="priority" th:selected="${currentSort == 'priority'}">Prioritate</option>
+                            <option value="status" th:selected="${currentSort == 'status'}">Status</option>
+                            <option value="category" th:selected="${currentSort == 'category'}">Categorie</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <label class="form-label">Direcție</label>
+                        <select name="dir" class="form-select">
+                            <option value="asc" th:selected="${currentDir == 'asc'}">Crescător</option>
+                            <option value="desc" th:selected="${currentDir == 'desc'}">Descrescător</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="bi bi-funnel"></i> Filtrează
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Căutare separată -->
+                <form th:action="@{/activities}" method="get" class="row g-3 mt-2">
+                    <div class="col-md-10">
+                        <input type="text" name="search" class="form-control"
+                            placeholder="Caută în titlu sau descriere..." th:value="${currentSearch}">
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-search"></i> Caută
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Timp execuție (bonus) -->
+            <div class="card-footer text-muted small">
+                <i class="bi bi-speedometer2"></i> Timp filtrare:
+                <strong th:text="${#numbers.formatDecimal(executionTime, 1, 3)}">0.000</strong> ms
+            </div>
+        </div>
+
+        <!-- Lista activități -->
+        <div th:if="${#lists.isEmpty(activities)}" class="alert alert-info text-center">
+            <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+            <p class="mb-0 mt-2">Nu există activități. <a th:href="@{/activities/new}">Adaugă prima ta activitate!</a>
+            </p>
+        </div>
+
+        <div th:unless="${#lists.isEmpty(activities)}" class="table-responsive">
+            <table class="table table-hover bg-white">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Titlu</th>
+                        <th>Categorie</th>
+                        <th>Status</th>
+                        <th>Data scadentă</th>
+                        <th>Prioritate</th>
+                        <th>Progres</th>
+                        <th>Acțiuni</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="activity : ${activities}" class="align-middle">
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="ms-2">
+                                    <a th:href="@{/activities/{id}(id=${activity.id})}"
+                                        class="text-decoration-none fw-bold text-dark">
+                                        <span th:text="${activity.title}">Titlu</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge badge-soft-purple"
+                                th:if="${#strings.startsWith(activity.categoryDisplayName, 'CUSTOM:')}"
+                                th:text="${#strings.substring(activity.categoryDisplayName, 7)}">Cat</span>
+                            <span class="badge badge-soft-info"
+                                th:unless="${#strings.startsWith(activity.categoryDisplayName, 'CUSTOM:')}"
+                                th:text="${activity.categoryDisplayName}">Cat</span>
+                        </td>
+                        <td>
+                            <span class="badge"
+                                th:classappend="${activity.status.name() == 'FINISHED'} ? 'badge-soft-success' : 
+                                                  (${activity.status.name() == 'IN_PROGRESS'} ? 'badge-soft-primary' :
+                                                  (${activity.status.name() == 'SUSPENDED'} ? 'badge-soft-warning' : 'badge-soft-secondary'))"
+                                th:text="${activity.status.displayName}">Status</span>
+                        </td>
+                        <td>
+                            <span th:classappend="${activity.overdue} ? 'text-danger fw-bold' : ''">
+                                <i th:if="${activity.overdue}" class="bi bi-exclamation-circle-fill me-1"></i>
+                                <span th:text="${#temporals.format(activity.dueDate, 'dd MMM yyyy HH:mm')}">Data</span>
+                            </span>
+                        </td>
+                        <td>
+                            <div class="d-flex text-warning">
+                                <span th:each="i : ${#numbers.sequence(1, activity.priority)}"
+                                    class="text-warning">★</span><span
+                                    th:each="i : ${#numbers.sequence(activity.priority + 1, 5)}"
+                                    class="text-muted opacity-25">★</span>
+                            </div>
+                        </td>
+                        <td style="min-width: 120px;">
+                            <div class="progress">
+                                <div class="progress-bar" role="progressbar"
+                                    th:style="'width: ' + ${activity.progressPercentage} + '%'"
+                                    th:classappend="${activity.progressPercentage == 100} ? 'bg-success' : ''">
+                                </div>
+                            </div>
+                            <small class="text-muted d-block text-end mt-1" style="font-size: 0.7em;"
+                                th:text="${activity.progressPercentage} + '%'">0%</small>
+                        </td>
+                        <td>
+                            <div class="btn-group">
+                                <a th:href="@{/activities/{id}(id=${activity.id})}"
+                                    class="btn btn-sm btn-light text-primary" title="Vezi">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                <a th:href="@{/activities/{id}/edit(id=${activity.id})}"
+                                    class="btn btn-sm btn-light text-secondary" title="Editează">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <a th:href="@{/activities/{id}/confirm-delete(id=${activity.id})}"
+                                    class="btn btn-sm btn-light text-danger" title="Șterge">
+                                    <i class="bi bi-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
